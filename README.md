@@ -98,6 +98,28 @@ Flat `label-fields` entries propagate into nested objects when `recursive: Yes` 
 
 Given `{"temp": 22.5, "mode": "active"}`, the label becomes `mode="1"` rather than `mode="active"`.
 
+### Arrays
+
+With `recursive: Yes`, arrays are parsed like nested objects keyed by index: each element's fields get the array name and the index as prefix. Without `recursive`, arrays are skipped. Booleans are converted through `value-map` like any other non-numeric value, so map them to numbers to export them:
+
+```yaml
+- pattern: snap_controller/+device/+sensor/state
+  prefix: loriini_sensor_
+  recursive: Yes
+  value-map:
+    "true": 1
+    "false": 0
+```
+
+Given `{"channels": [{"voltage_v": 3.98, "connected": true}, {"voltage_v": 0, "connected": false}]}`, this produces:
+
+```
+loriini_sensor_channels_0_voltage_v{device="...", sensor="..."} 3.98
+loriini_sensor_channels_0_connected{device="...", sensor="..."} 1
+loriini_sensor_channels_1_voltage_v{device="...", sensor="..."} 0
+loriini_sensor_channels_1_connected{device="...", sensor="..."} 0
+```
+
 Start the docker container, mounting the configuration folder as a volume and selecting a favorable service port
 ```shell
 docker run -dit --restart unless-stopped --name mqtt-json-prometheus-exporter \
