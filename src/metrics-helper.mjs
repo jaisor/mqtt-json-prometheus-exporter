@@ -85,6 +85,15 @@ function processJsonObject(obj, prefix, params, recursive, valueMap = {}, labelP
       continue // used as a label, not a metric
     } else if (isNumeric(value)) {
       setMetric(globalPrefix + (prefix || '') + name.toLowerCase(), value, mergedParams)
+    } else if (Array.isArray(value)) {
+      // Arrays are parsed like objects keyed by index, e.g. channels[0].current_a -> channels_0_current_a
+      if (recursive) {
+        const indexed = Object.fromEntries(value.map((item, i) => [String(i), item]))
+        processJsonObject(indexed, (prefix || '') + name.toLowerCase() + '_', mergedParams, recursive, valueMap,
+          labelPaths.filter(p => p.length === 1))
+      } else {
+        logger.debug(`Array '${name}' skipped: needs recursive: Yes`)
+      }
     } else if (isObject(value)) {
       // Combine sub-paths for this field with flat label paths (which propagate to all levels)
       const nestedPaths = [

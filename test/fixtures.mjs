@@ -204,6 +204,50 @@ export const fixtures = [
   },
 
   {
+    description: 'JSON — recursive: Yes parses arrays by index, booleans through value-map',
+    pattern: {
+      pattern: 'snap_controller/+device/+sensor/state',
+      format: 'json',
+      prefix: 'loriini_sensor_',
+      recursive: true,
+      'value-map': { true: 1, false: 0 },
+    },
+    topic: 'snap_controller/5321514/ina3221_42/state',
+    payload: JSON.stringify({
+      model: 'ina3221', name: 'INA3221', address: 66, kind: 'power', status: 'ok', samples: 299,
+      channels: [
+        { voltage_v: 3.984, current_a: -0.02496, power_w: -0.0994, over_range: false, connected: true },
+        { voltage_v: 4.419, current_a: 0.0846, power_w: 0.3738, over_range: false, connected: true },
+        { voltage_v: 0, current_a: 0, power_w: 0, over_range: false, connected: false },
+      ],
+    }),
+    expected: [
+      { name: 'test_loriini_sensor_address',              value: 66,       labels: { device: '5321514', sensor: 'ina3221_42' } },
+      { name: 'test_loriini_sensor_channels_0_voltage_v', value: 3.984,    labels: { device: '5321514', sensor: 'ina3221_42' } },
+      { name: 'test_loriini_sensor_channels_0_current_a', value: -0.02496, labels: { device: '5321514', sensor: 'ina3221_42' } },
+      { name: 'test_loriini_sensor_channels_1_power_w',   value: 0.3738,   labels: { device: '5321514', sensor: 'ina3221_42' } },
+      { name: 'test_loriini_sensor_channels_0_connected', value: 1,        labels: { device: '5321514', sensor: 'ina3221_42' } },
+      { name: 'test_loriini_sensor_channels_2_connected', value: 0,        labels: { device: '5321514', sensor: 'ina3221_42' } },
+      { name: 'test_loriini_sensor_channels_2_over_range', value: 0,       labels: { device: '5321514', sensor: 'ina3221_42' } },
+    ],
+    absent: ['test_loriini_sensor_channels', 'test_loriini_sensor_model', 'test_loriini_sensor_status'],
+  },
+
+  {
+    description: 'JSON — arrays are skipped without recursive',
+    pattern: {
+      pattern: 'home/+device/json',
+      format: 'json',
+    },
+    topic: 'home/sensor1/json',
+    payload: JSON.stringify({ temp: 22.5, readings: [1, 2] }),
+    expected: [
+      { name: 'test_temp', value: 22.5, labels: { device: 'sensor1' } },
+    ],
+    absent: ['test_readings_0'],
+  },
+
+  {
     description: 'Non-matching topic returns false and registers no metrics',
     pattern: {
       pattern: 'home/+device/json',
